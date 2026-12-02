@@ -36,11 +36,13 @@
   (with-handlers ([exn:fail? (λ (_) #f)])
     (define data (with-input-from-file path read))
     (match data
-      [(list 'vortigaunt-session (== session-version) model history forms)
-       (unless (string? model) (raise 'bad-model))
-       (unless (list? history) (raise 'bad-history))
-       (unless (list? forms) (raise 'bad-forms))
+      [(list 'vortigaunt-session (== session-version)
+             ;; model may be #f when the harness was saved unconfigured
+             (? (λ (m) (or (string? m) (not m))) model)
+             (? list? history)
+             (? list? forms))
        (vsession session-version model history forms)]
+      ;; any other shape is simply no session — not a crash
       [_ #f])))
 
 (module+ test
@@ -72,5 +74,13 @@
   ;; the file is plain text a human can read
   (define text (with-input-from-file path port->string))
   (check-true (string-contains? text "vortigaunt-session"))
+
+  ;; model #f is a legitimate unconfigured session (regression: a bare
+  ;; raise on non-string model crashed startup on every relaunch)
+  (with-output-to-file path #:exists 'replace
+    (λ () (displayln "(vortigaunt-session 1 #f () ())")))
+  (define s3 (load-session path))
+  (check-true (vsession? s3))
+  (check-equal? (vsession-model s3) #f)
 
   (delete-file path))

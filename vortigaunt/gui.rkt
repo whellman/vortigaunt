@@ -104,15 +104,25 @@
       (loop (cdr ls) (cdr hs) (+ y lh))))
   (draw-border! dc cw ch 2))
 
+(define (handle-scroll! dy)
+  ;; dy: positive = wheel up (scroll content back), negative = wheel down (follow)
+  (unless (zero? dy)
+    (set! *scroll-up* (max 0 (+ *scroll-up* (* dy 3 (line-height body-font)))))
+    (refresh-transcript!)))
+
 (define transcript-canvas%
   (class canvas%
     (define/override (on-paint)
       (paint-transcript! (send this get-dc)))
     (define/override (on-scroll se)
-      (define dy (send se get-wheel-delta-y))
-      (unless (zero? dy)
-        (set! *scroll-up* (max 0 (+ *scroll-up* (* dy 3 (line-height body-font)))))
-        (refresh-transcript!)))
+      ;; scroll-event% carries wheel motion as an event type (verified
+      ;; against this build: get-direction is orientation only)
+      (case (send se get-event-type)
+        [(line-up) (handle-scroll! 1)]
+        [(line-down) (handle-scroll! -1)]
+        [(page-up) (handle-scroll! 3)]
+        [(page-down) (handle-scroll! -3)]
+        [else (void)]))
     (define/override (on-event me)
       (when (send me button-down? 'left)
         (send (hash-ref *ui* 'input) focus)))
@@ -193,7 +203,7 @@
      (set! *in-caret* 0) (refresh-input!)]
     [(eq? kc 'end)
      (set! *in-caret* n) (refresh-input!)]
-    [(eq? kc #\x16) (paste-clipboard!)] ; Ctrl-V
+    [(eq? kc #\u0016) (paste-clipboard!)] ; Ctrl-V (must write #\u0016: `#\x16` reads as TWO datums — #\x and 16 — making the eq? call 3-argument and crashing on every plain keypress)
     [(and (char? kc) (char>=? kc #\space))
      (set! *in-buffer* (string-append (substring *in-buffer* 0 *in-caret*)
                                       (string kc)
@@ -202,7 +212,8 @@
      (refresh-input!)]))
 
 (define (paste-clipboard!)
-  (define s (send the-clipboard get-clipboard-string (current-inexact-milliseconds)))
+  ;; clipboard<%> requires an exact-integer timestamp
+  (define s (send the-clipboard get-clipboard-string (current-milliseconds)))
   (when (string? s)
     (define clean (regexp-replace* #rx"[\r\n]+" s " "))
     (set! *in-buffer* (string-append (substring *in-buffer* 0 *in-caret*)
@@ -391,3 +402,76 @@
           (refresh-input!))]
        [interval 500]
        [just-once? #f]))
+
+(module+ test
+  ;; Headless regression tests: drive the input/scroll logic with synthetic
+  ;; events against stub canvases and paint to bitmaps. No window is opened.
+  ;; The parent module's state is read-only here, so the tests form one
+  ;; continuous key sequence whose intermediate states stay predictable.
+  (require rackunit)
+
+  (define refreshes 0)
+  (define stub-canvas%
+    (class object%
+      (super-new)
+      (define/public (refresh) (set! refreshes (add1 refreshes)))))
+  (hash-set! *ui* 'transcript (new stub-canvas%))
+  (hash-set! *ui* 'input (new stub-canvas%))
+  (hash-set! *ui* 'status (new stub-canvas%))
+
+  (define (press kc)
+    (handle-input-char (new key-event% [key-code kc])))
+
+  ;; regression: plain characters must insert (the #\x16 reader bug made
+  ;; every plain keypress a 3-argument eq? crash)
+  (check-not-exn (λ () (press #\h)))
+  (press #\i)
+  (check-equal? *in-buffer* "hi")
+  (check-equal? *in-caret* 2)
+
+  ;; editing keys
+  (press #\backspace)
+  (check-equal? *in-buffer* "h")
+  (check-equal? *in-caret* 1)
+  (press 'left)
+  (check-equal? *in-caret* 0)
+  (press 'end)
+  (check-equal? *in-caret* 1)
+  (press 'home)
+  (check-equal? *in-caret* 0)
+  (press #\z)
+  (check-equal? *in-buffer* "zh")
+  (check-equal? *in-caret* 1)
+  (press 'end)
+  (check-equal? *in-caret* 2)
+  (press 'right) ; at the end: no-op
+  (check-equal? *in-caret* 2)
+
+  ;; submit on Enter (unconfigured: honest system block, no crash)
+  (define blocks-before (length *blocks*))
+  (press #\return)
+  (check-true (> (length *blocks*) blocks-before))
+  (check-equal? *in-buffer* "")
+  (check-equal? *in-caret* 0)
+
+  ;; Ctrl-V clause: the char literal itself must not crash the dispatcher
+  (check-not-exn (λ () (press #\u0016)))
+
+  ;; scroll handling: up scrolls back, down follows, clamped at zero
+  (check-not-exn (λ () (handle-scroll! 1)))
+  (check-true (> *scroll-up* 0))
+  (define up-val *scroll-up*)
+  (handle-scroll! -1)
+  (check-true (<= *scroll-up* up-val))
+  (handle-scroll! -1)
+  (handle-scroll! -1)
+  (check-equal? *scroll-up* 0)
+
+  ;; paint paths run headless against bitmap DCs
+  (define bm (make-object bitmap% 400 34))
+  (define dc (new bitmap-dc% [bitmap bm]))
+  (check-not-exn (λ () (paint-input! dc)))
+  (check-not-exn (λ () (paint-status! dc)))
+  (define bm2 (make-object bitmap% 400 300))
+  (define dc2 (new bitmap-dc% [bitmap bm2]))
+  (check-not-exn (λ () (paint-transcript! dc2))))

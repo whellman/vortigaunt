@@ -17,3 +17,6 @@ compiled/
 # --- vortigaunt ---
 # session state is machine-local (VORTIGUANT_SESSION overrides the location)
 session.rktd
+
+# --- local diagnostics ---
+error*.log

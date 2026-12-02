@@ -1,0 +1,15 @@
+# --- secrets ---
+.env
+.env.*
+!.env.example
+
+# --- os/editor ---
+.DS_Store
+*.swp
+.idea/
+.vscode/*
+!.vscode/settings.json
+
+# --- racket ---
+compiled/
+*.zo

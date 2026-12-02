@@ -1,0 +1,7 @@
+{
+  "$schema": "https://opencode.ai/config.json",
+  "model": "opencode-go/deepseek-v4.1-flash",
+  "formatter": true,
+  // Enable the session TODO tool used by the agent workflow.
+  "experimental": { "todo": true },
+}

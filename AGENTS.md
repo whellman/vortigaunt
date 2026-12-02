@@ -6,14 +6,23 @@ Racket LLM harness
 
 - `mise install` — install the Racket toolchain declared in `mise.toml`
 - `mise exec -- racket <file.rkt>` — run a Racket program
+- `mise exec -- racket main.rkt` — run Vortigaunt (lands with Phase 1; opens
+  the GUI, never run it from tests or CI)
 - `mise exec -- raco test <file-or-dir>` — run rackunit tests (`raco test .` covers the tree)
 - `mise exec -- raco pkg install --auto <pkg>` — install a package
-  (e.g. `rackunit-lib`, needed first if the mise Racket build is minimal)
+  (e.g. `rackunit-lib` or `gui-lib`, needed first if the mise Racket build is
+  minimal; `gui-lib` supplies `racket/gui/base` and `racket/draw` and is the
+  only runtime dependency beyond stdlib)
 - `station doctor .` — check environment-policy and agent-workflow compliance
 
 ## Testing
 
-- Racket: no Racket sources were detected; testing is not configured. Establish rackunit tests and run them with `mise exec -- raco test .` (install rackunit-lib first if the mise Racket build is minimal: `mise exec -- raco pkg install --auto rackunit-lib`).
+- Tests live in `(module+ test)` submodules; run with `mise exec -- raco test .`
+  (install `rackunit-lib` first if the mise Racket build is minimal:
+  `mise exec -- raco pkg install --auto rackunit-lib`).
+- Headless safety: requiring any module must never open a window. GUI entry
+  points live in `(module+ main)`; font and dither tests render to
+  `racket/draw` bitmaps only.
 - Use `/verify` before declaring completion to run checks and audit the diff and TODOs.
 
 ## Conventions
@@ -24,6 +33,11 @@ Racket LLM harness
 - The `.opencode` agents and commands are station-owned; run
   `station adopt .` to write or refresh them.
 - Keep the testing commands above current as the project's tooling evolves.
+- `assets/fonts/` holds pinned third-party font recovery artifacts (see
+  README "Font provenance"): never regenerate or hand-edit them; provenance
+  and licensing live in the NOTICE preserved alongside the assets.
+- Roadmap phases are tracked in `README.md`; keep phase status current when
+  work lands.
 
 <!-- autonomist-workflow:begin -->
 ## Agent workflow

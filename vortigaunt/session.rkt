@@ -5,7 +5,7 @@
 ;; A session is a plain, human-readable .rktd script:
 ;;   (vortigaunt-session VERSION MODEL HISTORY FORMS)
 ;; Chat history is a jsexpr list; forms are the Racket expressions the
-;; harness has evaluated in itself (filled by ~eval in Phase 2). Replaying
+;; harness has evaluated in itself (filled by @eval in Phase 2). Replaying
 ;; history restores the transcript; replaying forms rebuilds program state.
 
 (provide (struct-out vsession)

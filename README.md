@@ -21,7 +21,7 @@ It starts ultraminimal: one entry file, a few small modules, four tools.
 - **Ultraminimal core.** The smallest thing that works. Standard library
   first; every dependency must argue its way in. The entire bootstrap target
   is stdlib-only plus a single `raco pkg install` (`gui-lib`).
-- **Self-hosting trajectory.** `~eval` evaluates Racket inside Vortigaunt's
+- **Self-hosting trajectory.** `@eval` evaluates Racket inside Vortigaunt's
   own process — not a sandbox impersonation of it. What the model changes, the
   harness actually becomes (after the gate, see below).
 - **No hidden state.** Program state is inspectable, replayable text: chat
@@ -74,10 +74,10 @@ rather than implying more.
       line in CPTFONT, monochrome theme from the first pixel, BDF parser +
       glyph blitter, Bayer ditherer, OpenAI-compatible chat completions over
       `net/url` (endpoint/key/model via env vars), tool-call loop scaffold.
-- [ ] **Phase 2 — Initial tools.** `~webfetch` (raw GET), `~websearch`
+- [ ] **Phase 2 — Initial tools.** `@webfetch` (raw GET), `@websearch`
       (DuckDuckGo HTML scrape — honest label: brittle, replaceable, chosen
-      because it needs no key), `~eval` (live in-process namespace under a
-      dedicated custodian, definitions tracked), `~save` (replayable session
+      because it needs no key), `@eval` (live in-process namespace under a
+      dedicated custodian, definitions tracked), `@save` (replayable session
       script: chat history + evaluated forms, replayed on startup). Fetched
       images displayed through the dither pipeline.
 - [ ] **Phase 3 — Self-building.** Vortigaunt introspects its own source,
@@ -104,7 +104,7 @@ Build order (Phase 1):
 4. Monochrome theme + frame + transcript canvas + command-line canvas.
 5. Chat completions client (`net/url`, JSON) with env-var config.
 6. Tool-call loop wiring the four Phase 2 tool stubs.
-7. Session save/replay (`~save` as a plain `.rkt`/`.rktd` script).
+7. Session save/replay (`@save` as a plain `.rkt`/`.rktd` script).
 
 Configuration is environment-first: base URL, API key, and model name come
 from env vars; there is no config file until one earns its existence.

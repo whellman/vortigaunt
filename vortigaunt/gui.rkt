@@ -312,7 +312,7 @@
              (for ([tc (in-list (llm-ok-tool-calls resp))])
                (define fn (hash-ref tc 'function hasheq))
                (append-block! 'tool
-                              (string-append "~"
+                              (string-append "@"
                                              (hash-ref fn 'name "?")
                                              " "
                                              (truncate-str (hash-ref fn 'arguments "") 80))))

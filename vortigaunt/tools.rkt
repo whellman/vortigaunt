@@ -2,8 +2,8 @@
 
 ;; The tool registry.
 ;;
-;; Wire names are ASCII (OpenAI's function-name charset rejects `~`);
-;; the tilde is a display-layer prefix in the Genera tradition.
+;; Wire names are ASCII (OpenAI's function-name charset is restrictive);
+;; the @ prefix is a display-layer convention in the Scribble tradition.
 ;; Phase 1 registers the four charter tools as honest stubs; the loop
 ;; itself lives in gui.rkt, which orchestrates llm + tools + transcript.
 
